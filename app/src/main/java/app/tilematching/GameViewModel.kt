@@ -9,6 +9,7 @@ import app.tilematching.domain.Deal
 import app.tilematching.domain.FetchError
 import app.tilematching.domain.Game
 import app.tilematching.domain.GameCodec
+import app.tilematching.domain.Mode
 import app.tilematching.domain.SettingLine
 import app.tilematching.domain.Settings
 import app.tilematching.domain.SheetCache
@@ -47,6 +48,10 @@ data class UiState(
     /** The "Start a new game?" card is showing. */
     val askNew: Boolean = false,
     val setup: SetupState = SetupState(),
+    /** Her fewest turns in a finished Memory game, by number of pairs. */
+    val best: Map<Int, Int> = emptyMap(),
+    /** The Memory game just finished beat the best before it. */
+    val newBest: Boolean = false,
 )
 
 class GameViewModel(app: Application) : AndroidViewModel(app) {
@@ -67,8 +72,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
 
     init {
         viewModelScope.launch {
-            val (cache, saved) = withContext(Dispatchers.IO) { storage.readSheet() to storage.readGame() }
+            val (cache, saved, best) = withContext(Dispatchers.IO) {
+                Triple(storage.readSheet(), storage.readGame(), storage.readBest())
+            }
             sheet = cache
+            _state.update { it.copy(best = best) }
             publishSheet()
             loaded = true
             // No save, or a damaged one, gives a fresh game without a word (PRD 11).
@@ -96,14 +104,24 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
         _state.update { it.copy(game = next) }
         click()
         if (next.finished && before.settings.sounds) sounds.chime()
+        if (next.finished && next.mode == Mode.Memory) recordBest(next)
         save(next)
+    }
+
+    private fun recordBest(game: Game) {
+        val before = _state.value.best[game.pairs]
+        if (before != null && before <= game.turns) return
+        val best = _state.value.best + (game.pairs to game.turns)
+        // The first game ever finished sets the best without being called a new one.
+        _state.update { it.copy(best = best, newBest = before != null) }
+        saver.launch { storage.writeBest(best) }
     }
 
     fun onNewGame() {
         val game = _state.value.game ?: return
         if (!accept("new")) return
         click()
-        if (game.finished) newGame() else _state.update { it.copy(askNew = true) }
+        if (game.finished) newGame(game.mode) else _state.update { it.copy(askNew = true) }
     }
 
     fun onKeepPlaying() {
@@ -115,10 +133,11 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     /** Tapping outside the card, or system Back. */
     fun dismissNewGame() = _state.update { it.copy(askNew = false) }
 
-    fun onConfirmNewGame() {
+    /** She chose one of the two games on a card. */
+    fun onConfirmNewGame(mode: Mode) {
         if (!accept("confirm")) return
         click()
-        newGame()
+        newGame(mode)
     }
 
     /** Debounce: a second tap on the same control within 300 ms is ignored (PRD 5). */
@@ -135,10 +154,10 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The number of pairs and the rule are read here and nowhere else, so they never change a game in progress. */
-    private fun newGame() {
+    private fun newGame(mode: Mode = Mode.Match) {
         val settings = _state.value.settings
-        val game = Deal.deal(BoardSize.of(settings.pairs), settings.rule)
-        _state.update { it.copy(game = game, askNew = false) }
+        val game = Deal.deal(BoardSize.of(settings.pairs), settings.rule, mode = mode)
+        _state.update { it.copy(game = game, askNew = false, newBest = false) }
         save(game)
     }
 
@@ -163,6 +182,20 @@ class GameViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onRefresh() = fetchNow()
+
+    /**
+     * The admin sets or clears her best Memory scores, for instance after testing. [entries] maps a
+     * number of pairs to the turns to keep, or to null to clear it. A game cannot be finished in
+     * fewer turns than it has pairs, so a smaller number is not kept.
+     */
+    fun onSaveBest(entries: Map<Int, Int?>) {
+        val best = _state.value.best.toMutableMap()
+        for ((pairs, turns) in entries) {
+            if (turns == null) best.remove(pairs) else if (turns >= pairs) best[pairs] = turns
+        }
+        _state.update { it.copy(best = best.toMap(), newBest = false) }
+        saver.launch { storage.writeBest(best) }
+    }
 
     /** The app came to the foreground (PRD 8.3). */
     fun onForegrounded() {

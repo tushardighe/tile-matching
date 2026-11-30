@@ -1,12 +1,19 @@
 # Simple Tile Matching: Product Requirements
 
-Version 1.0, 30 November 2026
+Version 1.1, 30 November 2026
+
+Version 1.1 adds the memory game (section 5.11) and the choice between the two games (section 5.9).
 
 A standalone app: it shares no code, data, settings or files with any other app, and this document contains everything needed to build it.
 
 ## 1. Purpose
 
-A matching game for an 88-year-old with low vision. Twenty-four tiles lie face up, each with a bold shape in one dark colour. She taps two that are the same and they clear. It is a gentle looking-and-finding game with no memory element and no way to lose.
+Two matching games for an 88-year-old with low vision, played on the same board of twenty-four tiles, each with a bold shape in one dark colour.
+
+- **Matching game:** the tiles lie face up. She taps two that are the same and they clear. It is a gentle looking-and-finding game with no memory element.
+- **Memory game:** the tiles lie face down and one is turned up at a time. She looks for the partner of the tile that is up, and remembers the tiles she has seen on the way.
+
+Neither game can be lost.
 
 ## 2. Design rules
 
@@ -17,8 +24,8 @@ These apply to every screen and override any other consideration.
 3. **Large.** No control on her screen is smaller than 100 mockup pixels in either dimension.
 4. **Tap only.** No dragging, swiping, long presses or double taps on her screen.
 5. **Nothing is ever lost by accident.** The game saves itself after every move. Starting a new game asks first.
-6. **No pressure.** No timer, no ranking, no streaks, no statistics.
-7. **No choices on her screen.** Every option lives in the settings sheet. Her screen has only the controls needed to play.
+6. **No pressure.** No timer, no ranking, no streaks, no statistics. The one exception is the memory game's count of turns and her own best (section 5.11), which is never compared with anyone else's and never shown as a failure.
+7. **No choices on her screen.** Every option lives in the settings sheet. Her screen has only the controls needed to play. The one exception is which of the two games to start, asked on the New game card and the finish card.
 
 ## 3. Target device and platform
 
@@ -39,7 +46,7 @@ scale = min(screenWidthDp, screenHeightDp) / 890
 dp = mockupPx * scale
 ```
 
-The mockup omits the New game confirmation card and all animation; both are specified here.
+The mockup omits the New game confirmation card, all animation and the memory game; all three are specified here.
 
 ## 5. The game screen
 
@@ -62,10 +69,10 @@ Padding 40 on all sides. Gaps 18 between rows.
 |---|---|---|
 | 1 | 84 | Headline and flower |
 | 2 | fills | Progress panel |
-| 3 | 100 | Undo, Help me (equal, gap 12) |
+| 3 | 100 | Undo, Help me (equal, gap 12). If only one of the two is shown it takes the whole row; if neither is, the row is left out and the panel fills the space. |
 | 4 | 100 | New game |
 
-**Portrait:** one column, 810 wide: headline (84), board (810 square), progress panel (fills, about 132), then one 100 high row with Undo and Help me on the left (three fifths) and New game on the right.
+**Portrait:** one column, 810 wide: headline (84), board (810 square), progress panel (fills, about 132), then one 100 high row with Undo and Help me on the left (three fifths) and New game on the right. If only one of Undo and Help me is shown, it and New game share the row equally; if neither is, New game takes the whole row.
 
 ### 5.2 Board and tiles
 
@@ -98,6 +105,8 @@ Each shape appears on exactly two tiles. Positions are shuffled for every new ga
 
 ### 5.4 Playing
 
+Sections 5.4 to 5.7 describe the matching game. Section 5.11 says how the memory game differs.
+
 - Tapping a tile selects it.
 - Tapping a second tile with the same shape clears both: they fade out over 300 ms and the headline reads "A pair! Well spotted."
 - Tapping a second tile with a different shape: the headline reads "Those two are different. Try another." and the second tile becomes the selected one. Nothing is counted and nothing else happens.
@@ -117,13 +126,14 @@ Brings back the last pair she cleared. Unlimited steps back to the start of the 
 
 ### 5.8 Finishing
 
-When every tile is cleared, show a centred card: a large flower (140), "Well done!" (60 px, accent), "You found every pair." (30 px) and one **New game** button. A short, gentle chime plays if sounds are on.
+When every tile is cleared, show a centred card: a large flower (140), "Well done!" (60 px, accent), "You found every pair." (30 px) and the two game buttons of section 5.9, **Matching game** and **Memory game**. There is no Keep playing button, and tapping outside the card does nothing. A short, gentle chime plays if sounds are on.
 
 ### 5.9 New game
 
-- Tapping New game shows a centred card over a dimmed screen: "Start a new game?" (50 px), "This game will be cleared." (30 px), and two 110 px high buttons: **Keep playing** (white, dark border, on the left) and **New game** (accent fill, on the right).
+- Tapping New game shows a centred card over a dimmed screen: "Start a new game?" (50 px), "This game will be cleared." (30 px), then a row of two 110 px high accent buttons, **Matching game** on the left and **Memory game** on the right (white 34 px labels, radius 30, gap 16), and below it a full-width 110 px high **Keep playing** button (white, dark border).
+- Tapping a game button starts that game at once with a fresh shuffle.
 - Tapping outside the card or pressing system Back is the same as Keep playing.
-- If the current game is already finished, New game starts at once without asking.
+- The first game after installing is a matching game.
 
 ### 5.10 Other behaviour
 
@@ -132,6 +142,48 @@ When every tile is cleared, show a centred card: a large flower (140), "Well don
 - The screen stays on while the game is in the foreground.
 - Status bar hidden (immersive mode).
 - Rotation relayouts in place and keeps the selection.
+
+### 5.11 The memory game
+
+The board, the shapes, the number of pairs, the headline, the flower, New game, saving and rotation are as in the matching game. The differences:
+
+**Tiles**
+
+- A face-down tile is filled with the accent colour, with the usual 4 px `#3D1029` border, radius and shadow, and a small flower (half the tile's width) in its centre drawn as in section 9 but with a white centre. Its shape is not shown, and a screen reader calls it "Face-down tile".
+- The face-up tile looks like a tile of the matching game: white with its shape.
+- Exactly one tile is face up at any time while the game is in progress. A new game starts with one tile, chosen at random, already face up.
+
+**Playing**
+
+- Tapping a face-down tile turns it up. That is one turn.
+- If its shape differs from the tile that was up, the earlier tile turns face down and the new one stays up. The headline shows no message: a miss is the ordinary course of this game.
+- If its shape is the same, the pair is made. Both tiles take the selected appearance, stay in view for 500 ms, then fade out over 300 ms, and the headline reads "A pair! Well spotted." At once the app turns up another remaining tile, chosen at random, so there is always one tile whose partner she is looking for. That tile is not counted as a turn.
+- Tapping the tile that is already up does nothing.
+
+**Progress panel**
+
+Two figures in the style of section 5.5: "n of 12" over "pairs found", and the number of turns over "turns" ("turn" for one). In landscape the second sits below the first, 36 px apart; in portrait they sit side by side, each in half the panel.
+
+**Help me**
+
+The face-down partner of the tile that is up takes the selected colour and the 8 px border while staying face down, the face-up tile takes the selected appearance, and the headline reads "This one matches. Tap it." She still taps it herself, and that tap is a turn. Tapping any other tile drops the suggestion.
+
+**Undo**
+
+There is no Undo in the memory game, because a tile she has seen cannot be unseen. The button is not shown.
+
+**Finishing**
+
+The card of section 5.8, with "You found every pair in n turns." in place of "You found every pair.", and one more line below it:
+
+- "That is your best yet!" (`#3D1029`) when she finished in fewer turns than her best before this game.
+- Otherwise "Your best: n turns".
+
+Her best is the fewest turns in which she has finished a memory game. It is kept separately for each number of pairs. Besides this card it is shown only on the Setup screen, where the admin can correct or clear it (section 7). The first game she finishes sets it without being called a best.
+
+**Settings**
+
+`pairs`, `help_button`, `colour` and `sounds` apply as in the matching game. `rule` does not apply: every tile can always be turned.
 
 ## 6. Options set from the sheet
 
@@ -148,7 +200,7 @@ Fewer pairs give larger tiles. The board stays a square area and the tiles stret
 ### 6.2 Rule
 
 - `any` (default): any two matching tiles can be cleared.
-- `ends_of_rows`: a tile can be chosen only if the place to its left or to its right is empty or is the edge of the board. A tile that cannot be chosen is pale pink `#F8DCE7` with a 4 px dashed `#C99BB0` border, no shadow, and its shape at 35 percent opacity. Tapping one shows "That one is not free yet. Pick one at the end of a row." Under this rule the deal is built by placing pairs in reverse order of a valid solution, so every game can be finished, and Help me only suggests pairs that are free.
+- `ends_of_rows`: a tile can be chosen only if the place to its left or to its right is empty or is the edge of the board. A tile that cannot be chosen is pale pink `#F8DCE7` with a 4 px dashed `#C99BB0` border, no shadow, and its shape at 35 percent opacity. Tapping one shows "That one is not free yet. Pick one at the end of a row." Under this rule the deal is built by placing pairs in reverse order of a valid solution, so every game can be finished, and Help me only suggests pairs that are free. The rule applies to the matching game only.
 
 ## 7. Setup screen
 
@@ -160,9 +212,10 @@ Contents:
 2. **Refresh now:** fetches the sheet immediately.
 3. **Status:** time of the last successful fetch, or the last error in plain words.
 4. **Current settings:** a read-only list of every setting in section 8 with the value now in use and whether it came from the sheet or is the default.
-5. **Back to the game.**
+5. **Memory game best:** her fewest turns (section 5.11) for each of the three board sizes, each in a number field, with a Save button. The admin can type a number or empty a field to clear it, for instance after his own test games. A number smaller than the number of pairs is not kept, since no game can be finished in fewer turns.
+6. **Back to the game.**
 
-There are no editable settings on this screen other than the link.
+There are no editable settings on this screen other than the link. The best scores are her record, not a setting.
 
 ## 8. Remote settings from a Google Sheet
 
@@ -187,7 +240,7 @@ Two columns, a header row, then one setting per row:
 | Setting | Allowed values | Default | Takes effect |
 |---|---|---|---|
 | pairs | `12`, `8`, `6` | `12` | Next new game |
-| rule | `any`, `ends_of_rows` | `any` | Next new game |
+| rule | `any`, `ends_of_rows` | `any` | Next new matching game |
 | help_button | `yes`, `no` | `yes` | Immediately |
 | colour | `rose`, `plum`, `lavender` | `rose` | Immediately |
 | sounds | `yes`, `no` | `yes` | Immediately |
@@ -229,14 +282,15 @@ A setting marked "next new game" never interrupts a game in progress.
 - All text from string resources, English and Hindi, chosen by the device language.
 - Numbers are always Western numerals.
 - Strings to translate: Tile matching, Undo, Help me, n of 12, pairs found, A pair! Well spotted., Those two are different. Try another., These two match. Tap them both., That one is not free yet. Pick one at the end of a row., Well done!, You found every pair., Start a new game?, This game will be cleared., Keep playing, New game, and the Setup screen text.
+- For the memory game: Matching game, Memory game, This one matches. Tap it., turn and turns, You found every pair in n turns., Your best: n turns, That is your best yet!, Face-down tile. In Hindi the two games are "मिलान का खेल" and "याद का खेल".
 
 ## 11. Saved state
 
-Stored in the app's private storage and written after every move: the position and shape of every tile, which are cleared, the selected tile and the undo history. Also the sheet link and the cached settings. A corrupt save falls back to a fresh game without a crash or a message.
+Stored in the app's private storage and written after every move: which of the two games it is, the position and shape of every tile, which are cleared, the selected tile (in the memory game, the tile that is face up), the undo history and the number of turns. Also the sheet link, the cached settings, and her best number of turns for each board size. A corrupt save falls back to a fresh matching game without a crash or a message. A save written before version 1.1 opens as a matching game.
 
 ## 12. Out of scope
 
-Face-down memory play, stacked layers, timers, scores, shuffling during a game, coloured or pictorial tiles. Also: adverts, accounts, sharing, achievements, daily challenges, themes, phone layout, and any in-app settings other than the sheet link.
+Stacked layers, timers, scores other than the memory game's turns, shuffling during a game, coloured or pictorial tiles, and any way to choose a game from the settings sheet. Also: adverts, accounts, sharing, achievements, daily challenges, themes, phone layout, and any in-app settings other than the sheet link.
 
 ## 13. Acceptance tests on the tablet
 
@@ -249,12 +303,19 @@ Face-down memory play, stacked layers, timers, scores, shuffling during a game, 
 7. With `rule` set to `ends_of_rows`, blocked tiles are dashed and faded, and 50 automated games played with Help me alone all finish.
 8. Rotating keeps the selected tile selected.
 9. Reopening the app after a reboot shows the same game exactly as she left it.
-10. New game during a game asks first, and Keep playing returns with nothing changed. New game after finishing starts at once.
+10. New game during a game asks first, and Keep playing returns with nothing changed. Each of the two game buttons starts that game.
 11. Viewed in greyscale (Developer options, Simulate colour space, Monochromacy), every state is still distinguishable.
 12. With Wi-Fi off, the app starts and plays normally using the last settings, with no visible error.
 13. An invalid value in the sheet falls back to the default and is reported on the Setup screen.
 14. Holding the flower for 2 seconds opens Setup, and a short tap does nothing.
 15. Switching the device language to Hindi changes all text.
+16. A memory game starts with one tile face up and the rest face down. Tapping a tile with a different shape turns it up and the earlier one down, and the turns go up by one.
+17. In the memory game, tapping the partner of the face-up tile clears both, the count of pairs goes up by one, and another tile is turned up without adding a turn.
+18. In the memory game, Help me highlights the partner without turning it up, and there is no Undo button.
+19. Finishing a memory game shows the number of turns and her best. Finishing another in fewer turns shows "That is your best yet!".
+20. Reopening the app during a memory game shows the same tile face up and the same turns.
+21. Viewed in greyscale, face-down, face-up and suggested tiles are still distinguishable.
+22. On the Setup screen, emptying a best score and saving clears it, and typing a number sets it; the next finished memory game is compared with that number.
 
 ## 14. Suggested build order
 
@@ -264,3 +325,4 @@ Face-down memory play, stacked layers, timers, scores, shuffling during a game, 
 4. The `ends_of_rows` rule and its solvable deal.
 5. Setup screen and sheet settings.
 6. Hindi strings, sounds, and the full acceptance pass.
+7. The memory game: face-down tiles, turns, the two-game cards and her best.

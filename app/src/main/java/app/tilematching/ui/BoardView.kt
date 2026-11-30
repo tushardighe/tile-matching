@@ -17,6 +17,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import app.tilematching.R
 import app.tilematching.domain.Game
+import app.tilematching.domain.Mode
 
 /** The twelve shapes of PRD 5.3: a name for screen readers and an SVG path on a 24-unit square. */
 private val SHAPES: List<Pair<Int, String>> = listOf(
@@ -52,8 +54,11 @@ private val PATHS: List<Path> by lazy {
     SHAPES.map { (_, data) -> PathParser().parsePathString(data).toPath().apply { fillType = PathFillType.EvenOdd } }
 }
 
-/** The three ways a tile can look (PRD 5.2 and 6.2). Each differs in frame and shadow, not only in colour. */
-private enum class Look { Plain, Chosen, Blocked }
+/**
+ * The ways a tile can look (PRD 5.2 and 6.2). Each differs in frame and shadow, not only in colour.
+ * [Back] and [BackChosen] are the face-down tile of the memory game, plain and pointed at by Help me.
+ */
+private enum class Look { Plain, Chosen, Blocked, Back, BackChosen }
 
 /** The grid of tiles. A cleared tile leaves its place empty; nothing moves or closes up. */
 @Composable
@@ -69,11 +74,13 @@ fun BoardView(game: Game, onTile: (Int) -> Unit, modifier: Modifier = Modifier) 
                         Tile(
                             shape = game.shapes[place],
                             look = when {
+                                !game.isFaceUp(place) -> if (game.isHighlighted(place)) Look.BackChosen else Look.Back
                                 game.isHighlighted(place) -> Look.Chosen
                                 game.isFree(place) -> Look.Plain
                                 else -> Look.Blocked
                             },
                             cleared = game.cleared[place],
+                            linger = game.mode == Mode.Memory,
                             onClick = { onTile(place) },
                             modifier = Modifier.weight(1f).fillMaxHeight(),
                         )
@@ -84,15 +91,20 @@ fun BoardView(game: Game, onTile: (Int) -> Unit, modifier: Modifier = Modifier) 
     }
 }
 
-/** One tile. When its pair is found it fades out over 300 ms, still looking chosen; Undo fades it back in. */
+/** One tile. When its pair is found it fades out over 300 ms, face up and looking chosen; Undo fades it back in. */
 @Composable
-private fun Tile(shape: Int, look: Look, cleared: Boolean, onClick: () -> Unit, modifier: Modifier) {
+private fun Tile(shape: Int, look: Look, cleared: Boolean, linger: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val s = LocalScale.current
-    val alpha by animateFloatAsState(if (cleared) 0f else 1f, tween(300), label = "tile")
+    val accent = LocalAccent.current
+    // In the memory game the pair stays in view for a moment first, so she sees the tile she turned.
+    val wait = if (cleared && linger) 500 else 0
+    val alpha by animateFloatAsState(if (cleared) 0f else 1f, tween(300, delayMillis = wait), label = "tile")
     Box(modifier) {
         if (alpha > 0f) {
-            val name = stringResource(SHAPES[shape].first)
             val shown = if (cleared) Look.Chosen else look
+            // A face-down tile does not give its shape away to a screen reader either.
+            val faceDown = shown == Look.Back || shown == Look.BackChosen
+            val name = stringResource(if (faceDown) R.string.tile_face_down else SHAPES[shape].first)
             Pressable(onClick, Modifier.matchParentSize().semantics { contentDescription = name }, enabled = !cleared) {
                 Canvas(Modifier.matchParentSize()) {
                     if (alpha < 1f) {
@@ -100,11 +112,11 @@ private fun Tile(shape: Int, look: Look, cleared: Boolean, onClick: () -> Unit, 
                         val bounds = Rect(0f, 0f, size.width, size.height + s.dp(6).toPx())
                         drawIntoCanvas { canvas ->
                             canvas.saveLayer(bounds, Paint().apply { this.alpha = alpha })
-                            drawTile(PATHS[shape], shown, s)
+                            drawTile(PATHS[shape], shown, s, accent)
                             canvas.restore()
                         }
                     } else {
-                        drawTile(PATHS[shape], shown, s)
+                        drawTile(PATHS[shape], shown, s, accent)
                     }
                 }
             }
@@ -112,16 +124,19 @@ private fun Tile(shape: Int, look: Look, cleared: Boolean, onClick: () -> Unit, 
     }
 }
 
-private fun DrawScope.drawTile(path: Path, look: Look, s: Scale) {
+private fun DrawScope.drawTile(path: Path, look: Look, s: Scale, accent: Color) {
     val radius = s.dp(20).toPx()
-    val border = s.dp(if (look == Look.Chosen) 8 else 4).toPx()
+    val chosen = look == Look.Chosen || look == Look.BackChosen
+    val border = s.dp(if (chosen) 8 else 4).toPx()
     // A solid shadow 6 below, on a plain tile only.
-    if (look == Look.Plain) drawRoundRect(Palette.Ink, Offset(0f, s.dp(6).toPx()), size, CornerRadius(radius))
+    if (look == Look.Plain || look == Look.Back) drawRoundRect(Palette.Ink, Offset(0f, s.dp(6).toPx()), size, CornerRadius(radius))
     drawRoundRect(
         color = when (look) {
             Look.Plain -> Palette.White
-            Look.Chosen -> Palette.Selected
+            Look.Chosen, Look.BackChosen -> Palette.Selected
             Look.Blocked -> Palette.PalePink
+            // Dark where a face-up tile is white, so the two differ in more than hue.
+            Look.Back -> accent
         },
         cornerRadius = CornerRadius(radius),
     )
@@ -137,6 +152,12 @@ private fun DrawScope.drawTile(path: Path, look: Look, s: Scale) {
             } else null,
         ),
     )
+    if (look == Look.Back || look == Look.BackChosen) {
+        // The back of a tile: a small flower where the shape would be.
+        val flower = size.width * 0.5f
+        drawFlower(Offset((size.width - flower) / 2f, (size.height - flower) / 2f), flower, centre = Palette.White)
+        return
+    }
     // The shape: 78 percent of the tile's width, centred.
     val side = size.width * 0.78f
     withTransform({

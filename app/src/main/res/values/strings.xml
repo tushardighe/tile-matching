@@ -20,6 +20,27 @@
     <string name="new_game_question">Start a new game?</string>
     <string name="new_game_warning">This game will be cleared.</string>
 
+    <!-- The two games, and the memory game's score. -->
+    <string name="game_match">Matching game</string>
+    <string name="game_memory">Memory game</string>
+    <string name="message_hint_memory">This one matches. Tap it.</string>
+    <string name="tile_face_down">Face-down tile</string>
+    <!-- The label under the number of tiles she has turned over. -->
+    <plurals name="turns">
+        <item quantity="one">turn</item>
+        <item quantity="other">turns</item>
+    </plurals>
+    <!-- %1$s is the number of turns, in Western numerals. -->
+    <plurals name="finished_in_turns">
+        <item quantity="one">You found every pair in %1$s turn.</item>
+        <item quantity="other">You found every pair in %1$s turns.</item>
+    </plurals>
+    <plurals name="best_turns">
+        <item quantity="one">Your best: %1$s turn</item>
+        <item quantity="other">Your best: %1$s turns</item>
+    </plurals>
+    <string name="new_best">That is your best yet!</string>
+
     <!-- The shapes, read out by a screen reader. -->
     <string name="shape_circle">Circle</string>
     <string name="shape_square">Square</string>
@@ -42,6 +63,10 @@
     <string name="setup_refresh">Refresh now</string>
     <string name="setup_status">Status</string>
     <string name="setup_current">Current settings</string>
+    <string name="setup_best">Memory game best</string>
+    <string name="setup_best_intro">Her fewest turns in a finished memory game, for each board size. Type a number, or empty the box to clear it, then tap Save. A number smaller than the number of pairs is not kept.</string>
+    <!-- %1$s is the number of pairs on the board. -->
+    <string name="setup_best_label">%1$s pairs</string>
     <string name="setup_back">Back to the game</string>
 
     <string name="status_no_link">No sheet link is saved. The game is using the default settings.</string>

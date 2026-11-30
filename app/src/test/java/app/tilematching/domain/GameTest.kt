@@ -175,4 +175,97 @@ class GameTest {
         assertNull(GameCodec.decode(GameCodec.encode(game().copy(selected = 24))))
         assertNull(GameCodec.decode(GameCodec.encode(game().copy(columns = 8, rows = 3))))
     }
+
+    // ---- The memory game ----
+
+    /** The same board face down, with place 0 (shape 3, partner on 14) turned up. */
+    private fun memory() = Game(6, 4, Rule.Any, shapes, List(24) { false }, selected = 0, mode = Mode.Memory)
+
+    @Test
+    fun inMemoryOnlyOneTileIsFaceUp() {
+        val game = memory()
+        assertEquals(listOf(0), (0 until 24).filter(game::isFaceUp))
+        assertTrue((0 until 24).all(game().copy(selected = 0)::isFaceUp))
+        assertTrue((0 until 24).none(game::isHighlighted))
+    }
+
+    @Test
+    fun turningADifferentTilePutsTheFirstBackDown() {
+        val after = memory().tap(1)
+        assertEquals(listOf(1), (0 until 24).filter(after::isFaceUp))
+        assertEquals(1, after.turns)
+        assertEquals(0, after.found)
+        assertEquals(Headline.Title, after.headline)
+        // The tile that is already up is not a turn.
+        assertSame(after, after.tap(1))
+    }
+
+    @Test
+    fun turningThePartnerMakesAPairAndTheAppTurnsUpAnother() {
+        val after = memory().tap(1).tap(21, Random(3))
+        assertTrue(after.cleared[1] && after.cleared[21])
+        assertEquals(1, after.found)
+        assertEquals(2, after.turns)
+        assertEquals(Headline.Pair, after.headline)
+        assertTrue(after.selected != Game.NONE && !after.cleared[after.selected])
+        assertEquals(1, (0 until 24).count { !after.cleared[it] && after.isFaceUp(it) })
+    }
+
+    @Test
+    fun inMemoryHelpPointsAtThePartnerWhichStaysFaceDown() {
+        val helped = memory().help()
+        assertEquals(listOf(0, 14), helped.hint)
+        assertEquals(0, helped.selected)
+        assertFalse(helped.isFaceUp(14))
+        assertTrue(helped.isHighlighted(14))
+        assertEquals(0, helped.turns)
+        assertSame(helped, helped.help())
+        assertTrue(helped.tap(14).cleared[14])
+        // Turning another tile instead drops the suggestion.
+        assertTrue(helped.tap(5).hint.isEmpty())
+    }
+
+    @Test
+    fun memoryHasNoUndoAndIgnoresTheRowRule() {
+        val after = memory().tap(14)
+        assertSame(after, after.undo())
+        assertTrue((0 until 24).all(memory().copy(rule = Rule.EndsOfRows)::isFree))
+    }
+
+    @Test
+    fun aMemoryGameFinishesAndCountsEveryTurn() {
+        for (size in BoardSize.entries) {
+            val random = Random(size.pairs)
+            var game = Deal.deal(size, Rule.EndsOfRows, random, Mode.Memory)
+            assertEquals(Mode.Memory, game.mode)
+            assertEquals(Rule.Any, game.rule)
+            var taps = 0
+            while (!game.finished) {
+                // One wrong tile, then its partner straight away.
+                val wrong = game.shapes.indices.firstOrNull {
+                    !game.cleared[it] && it != game.selected && game.shapes[it] != game.shapes[game.selected]
+                }
+                if (wrong != null) {
+                    game = game.tap(wrong, random)
+                    taps++
+                    assertEquals(wrong, game.selected)
+                }
+                val partner = game.shapes.indices.first { it != game.selected && game.shapes[it] == game.shapes[game.selected] }
+                game = game.tap(partner, random)
+                taps++
+                assertEquals(taps, game.turns)
+                assertEquals(game, GameCodec.decode(GameCodec.encode(game)))
+            }
+            assertEquals(size.pairs, game.found)
+            assertEquals(Game.NONE, game.selected)
+        }
+    }
+
+    @Test
+    fun aSaveFromBeforeTheMemoryGameStillOpens() {
+        val old = """{"columns":4,"rows":3,"rule":"Any","shapes":[0,0,1,1,2,2,3,3,4,4,5,5],"cleared":[false,false,false,false,false,false,false,false,false,false,false,false]}"""
+        val game = GameCodec.decode(old)!!
+        assertEquals(Mode.Match, game.mode)
+        assertEquals(0, game.turns)
+    }
 }

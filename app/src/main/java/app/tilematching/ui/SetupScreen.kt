@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.sp
 import app.tilematching.GameViewModel
 import app.tilematching.R
 import app.tilematching.SetupState
+import app.tilematching.domain.BoardSize
 import app.tilematching.domain.FetchError
 import app.tilematching.domain.SettingLine
 import java.text.DateFormat
@@ -47,11 +48,12 @@ private val Strong = Body.copy(fontWeight = FontWeight(900), color = Palette.Ink
 private val ButtonText = TextStyle(fontFamily = Nunito, fontWeight = FontWeight(900), fontSize = 18.sp)
 
 /**
- * The admin's screen (PRD 7): the sheet link, Refresh now, the status of the last fetch and a
- * read-only list of the settings in use. Everything else is changed in the sheet.
+ * The admin's screen (PRD 7): the sheet link, Refresh now, the status of the last fetch, a
+ * read-only list of the settings in use, and her best Memory scores. Everything else is changed
+ * in the sheet.
  */
 @Composable
-fun SetupScreen(setup: SetupState, vm: GameViewModel, modifier: Modifier = Modifier) {
+fun SetupScreen(setup: SetupState, best: Map<Int, Int>, vm: GameViewModel, modifier: Modifier = Modifier) {
     var link by rememberSaveable(setup.link) { mutableStateOf(setup.link) }
     val focus = LocalFocusManager.current
     val save = {
@@ -98,10 +100,48 @@ fun SetupScreen(setup: SetupState, vm: GameViewModel, modifier: Modifier = Modif
                 HorizontalDivider(color = Palette.SoftBorder)
             }
 
+            Text(stringResource(R.string.setup_best), style = Heading, modifier = Modifier.padding(top = 10.dp))
+            BestScores(best, vm)
+
             Button(onClick = vm::closeSetup, modifier = Modifier.padding(top = 10.dp)) {
                 Text(stringResource(R.string.setup_back), style = ButtonText)
             }
         }
+    }
+}
+
+/**
+ * Her fewest turns in the memory game for each board size, which the admin can correct or clear:
+ * his own test games count towards it like hers.
+ */
+@Composable
+private fun BestScores(best: Map<Int, Int>, vm: GameViewModel) {
+    val sizes = BoardSize.entries.map { it.pairs }
+    // One text per board size, in the order of [sizes]; reset to what is stored after each save.
+    var texts by rememberSaveable(best) { mutableStateOf(sizes.map { best[it]?.toString().orEmpty() }) }
+    val focus = LocalFocusManager.current
+    Text(stringResource(R.string.setup_best_intro), style = Body)
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        sizes.forEachIndexed { index, pairs ->
+            OutlinedTextField(
+                value = texts[index],
+                onValueChange = { typed ->
+                    texts = texts.toMutableList().also { it[index] = typed.filter(Char::isDigit).take(4) }
+                },
+                label = { Text(stringResource(R.string.setup_best_label, pairs.toString())) },
+                singleLine = true,
+                textStyle = Body.copy(color = Palette.Ink),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { focus.clearFocus() }),
+                modifier = Modifier.width(140.dp),
+            )
+        }
+        Button(onClick = {
+            focus.clearFocus()
+            vm.onSaveBest(sizes.mapIndexed { index, pairs -> pairs to texts[index].toIntOrNull() }.toMap())
+            // A number that was not kept goes back to the stored one.
+            texts = sizes.map { vm.state.value.best[it]?.toString().orEmpty() }
+        }) { Text(stringResource(R.string.setup_save), style = ButtonText) }
     }
 }
 

@@ -130,12 +130,12 @@ fun ActionButton(
 }
 
 /** The flower of PRD 9, drawn on its 24-unit square scaled to [side]. */
-fun DrawScope.drawFlower(topLeft: Offset, side: Float) {
+fun DrawScope.drawFlower(topLeft: Offset, side: Float, centre: Color = Palette.Selected) {
     val unit = side / 24f
     for ((x, y) in PETALS) {
         drawCircle(Palette.Petal, radius = 4f * unit, center = topLeft + Offset(x * unit, y * unit))
     }
-    drawCircle(Palette.Selected, radius = 2.6f * unit, center = topLeft + Offset(12f * unit, 12f * unit))
+    drawCircle(centre, radius = 2.6f * unit, center = topLeft + Offset(12f * unit, 12f * unit))
 }
 
 private val PETALS = listOf(12f to 6.5f, 17.2f to 10.3f, 15.2f to 16.4f, 8.8f to 16.4f, 6.8f to 10.3f)

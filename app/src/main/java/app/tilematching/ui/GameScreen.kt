@@ -24,10 +24,13 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -36,6 +39,7 @@ import app.tilematching.R
 import app.tilematching.UiState
 import app.tilematching.domain.Game
 import app.tilematching.domain.Headline
+import app.tilematching.domain.Mode
 import app.tilematching.domain.Settings
 
 /** Her one screen (PRD 5). Sizes are mockup pixels through [LocalScale]. */
@@ -47,7 +51,12 @@ fun GameScreen(state: UiState, vm: GameViewModel, insets: Modifier = Modifier) {
         if (game != null) Box(insets.fillMaxSize()) { GameLayout(game, state.settings, vm) }
 
         Card(visible = state.askNew, onOutside = vm::dismissNewGame) { NewGameCard(vm) }
-        Card(visible = game?.finished == true, onOutside = {}) { WinCard(vm) }
+        Card(visible = game?.finished == true, onOutside = {}) {
+            // The card fades out after the next game is dealt, so it keeps the finished game's words.
+            val done = remember { mutableStateOf(game) }
+            if (game?.finished == true) done.value = game
+            done.value?.let { WinCard(it, state.best[it.pairs], state.newBest, vm) }
+        }
     }
 }
 
@@ -69,9 +78,11 @@ private fun GameLayout(game: Game, settings: Settings, vm: GameViewModel) {
                 Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = rows) {
                     // The column is narrow, so the longest message may take a third line.
                     HeadlineRow(game, vm, messageLines = 3, Modifier.fillMaxWidth().height(s.dp(84)))
-                    ProgressPanel(game, Modifier.fillMaxWidth().weight(1f))
-                    Row(Modifier.fillMaxWidth().height(s.dp(100)), horizontalArrangement = buttons) {
-                        UndoAndHelp(settings, vm)
+                    ProgressPanel(game, wide = false, Modifier.fillMaxWidth().weight(1f))
+                    if (hasUndo(game) || settings.helpButton) {
+                        Row(Modifier.fillMaxWidth().height(s.dp(100)), horizontalArrangement = buttons) {
+                            UndoAndHelp(game, settings, vm)
+                        }
                     }
                     NewGameButton(vm, Modifier.fillMaxWidth().height(s.dp(100)))
                 }
@@ -83,9 +94,15 @@ private fun GameLayout(game: Game, settings: Settings, vm: GameViewModel) {
             Column(Modifier.fillMaxSize(), verticalArrangement = rows, horizontalAlignment = Alignment.CenterHorizontally) {
                 HeadlineRow(game, vm, messageLines = 2, Modifier.fillMaxWidth().height(s.dp(84)))
                 BoardView(game, vm::onTile, Modifier.size(side))
-                ProgressPanel(game, Modifier.fillMaxWidth().weight(1f))
+                ProgressPanel(game, wide = true, Modifier.fillMaxWidth().weight(1f))
                 Row(Modifier.fillMaxWidth().height(s.dp(100)), horizontalArrangement = buttons) {
-                    Row(Modifier.weight(3f).fillMaxHeight(), horizontalArrangement = buttons) { UndoAndHelp(settings, vm) }
+                    // Memory has no Undo, so its row is two equal buttons, or New game alone.
+                    val both = hasUndo(game) && settings.helpButton
+                    if (hasUndo(game) || settings.helpButton) {
+                        Row(Modifier.weight(if (both) 3f else 2f).fillMaxHeight(), horizontalArrangement = buttons) {
+                            UndoAndHelp(game, settings, vm)
+                        }
+                    }
                     NewGameButton(vm, Modifier.weight(2f).fillMaxHeight())
                 }
             }
@@ -101,7 +118,7 @@ private fun HeadlineRow(game: Game, vm: GameViewModel, messageLines: Int, modifi
         Headline.Title -> null
         Headline.Pair -> R.string.message_pair
         Headline.Different -> R.string.message_different
-        Headline.Hint -> R.string.message_hint
+        Headline.Hint -> if (game.mode == Mode.Memory) R.string.message_hint_memory else R.string.message_hint
         Headline.NotFree -> R.string.message_not_free
     }
     Row(modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -115,44 +132,78 @@ private fun HeadlineRow(game: Game, vm: GameViewModel, messageLines: Int, modifi
     }
 }
 
-/** "n of 12" over "pairs found" (PRD 5.5). The numerals are always Western. */
+/**
+ * "n of 12" over "pairs found" (PRD 5.5). The memory game adds her turns beside it, or below it
+ * when the panel is tall. The numerals are always Western.
+ */
 @Composable
-private fun ProgressPanel(game: Game, modifier: Modifier) {
+private fun ProgressPanel(game: Game, wide: Boolean, modifier: Modifier) {
     val s = LocalScale.current
     val shape = RoundedCornerShape(s.dp(28))
     Box(
         modifier.background(Palette.White, shape).border(s.dp(4), Palette.SoftBorder, shape).padding(horizontal = s.dp(16)),
         contentAlignment = Alignment.Center,
     ) {
-        // The two lines stay centred as a pair even when the panel is shorter than their line
-        // boxes (portrait on the tablet), where a plain column would push the second line down.
-        Column(
-            Modifier.wrapContentHeight(unbounded = true),
-            verticalArrangement = Arrangement.spacedBy(s.dp(6)),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            BasicText(
-                stringResource(R.string.found_of, game.found.toString(), game.pairs.toString()),
-                style = s.text(64, lineHeight = 1f),
-                maxLines = 1,
-                // The mockup's line box is 64 high; the font's own is taller, so let it overhang.
-                modifier = Modifier.height(s.dp(64)).wrapContentHeight(unbounded = true),
-            )
-            BasicText(
-                stringResource(R.string.pairs_found),
-                style = s.text(28, weight = 700, color = Palette.SecondaryText),
-                maxLines = 1,
-                modifier = Modifier.height(s.dp(38)).wrapContentHeight(unbounded = true),
-            )
+        val found = stringResource(R.string.found_of, game.found.toString(), game.pairs.toString())
+        val pairs = stringResource(R.string.pairs_found)
+        if (game.mode == Mode.Match) {
+            Stat(found, pairs)
+        } else {
+            val turns = pluralStringResource(R.plurals.turns, game.turns)
+            if (wide) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Stat(found, pairs, Modifier.weight(1f))
+                    Stat(game.turns.toString(), turns, Modifier.weight(1f))
+                }
+            } else {
+                Column(
+                    Modifier.wrapContentHeight(unbounded = true),
+                    verticalArrangement = Arrangement.spacedBy(s.dp(36)),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Stat(found, pairs)
+                    Stat(game.turns.toString(), turns)
+                }
+            }
         }
     }
 }
 
-/** With Help me switched off in the sheet, Undo takes the whole space. */
+/** A large figure over a small label. */
 @Composable
-private fun RowScope.UndoAndHelp(settings: Settings, vm: GameViewModel) {
+private fun Stat(figure: String, label: String, modifier: Modifier = Modifier) {
+    val s = LocalScale.current
+    // The two lines stay centred as a pair even when the panel is shorter than their line
+    // boxes (portrait on the tablet), where a plain column would push the second line down.
+    Column(
+        modifier.wrapContentHeight(unbounded = true),
+        verticalArrangement = Arrangement.spacedBy(s.dp(6)),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        BasicText(
+            figure,
+            style = s.text(64, lineHeight = 1f),
+            maxLines = 1,
+            // The mockup's line box is 64 high; the font's own is taller, so let it overhang.
+            modifier = Modifier.height(s.dp(64)).wrapContentHeight(unbounded = true),
+        )
+        BasicText(
+            label,
+            style = s.text(28, weight = 700, color = Palette.SecondaryText),
+            maxLines = 1,
+            modifier = Modifier.height(s.dp(38)).wrapContentHeight(unbounded = true),
+        )
+    }
+}
+
+/** The memory game has no Undo: a tile she has seen cannot be unseen. */
+private fun hasUndo(game: Game) = game.mode == Mode.Match
+
+/** With Help me switched off in the sheet, or Undo absent, the other takes the whole space. */
+@Composable
+private fun RowScope.UndoAndHelp(game: Game, settings: Settings, vm: GameViewModel) {
     val fill = Modifier.weight(1f).fillMaxHeight()
-    ActionButton(stringResource(R.string.undo), vm::onUndo, fill)
+    if (hasUndo(game)) ActionButton(stringResource(R.string.undo), vm::onUndo, fill)
     if (settings.helpButton) ActionButton(stringResource(R.string.help_me), vm::onHelp, fill)
 }
 
@@ -193,6 +244,7 @@ private fun Card(visible: Boolean, onOutside: () -> Unit, content: @Composable (
     }
 }
 
+/** "Start a new game?": she picks one of the two games, or keeps the one she has. */
 @Composable
 private fun NewGameCard(vm: GameViewModel) {
     val s = LocalScale.current
@@ -209,16 +261,27 @@ private fun NewGameCard(vm: GameViewModel) {
             stringResource(R.string.new_game_warning),
             style = s.text(30, weight = 700, color = Palette.SecondaryText).copy(textAlign = TextAlign.Center),
         )
-        Row(
-            Modifier.fillMaxWidth().padding(top = s.dp(12)).height(s.dp(110)),
-            horizontalArrangement = Arrangement.spacedBy(s.dp(16)),
-        ) {
-            val fill = Modifier.weight(1f).fillMaxHeight()
-            ActionButton(stringResource(R.string.keep_playing), vm::onKeepPlaying, fill, fontPx = 34, radiusPx = 30)
+        GameChoice(vm, Modifier.padding(top = s.dp(12)))
+        ActionButton(
+            stringResource(R.string.keep_playing),
+            vm::onKeepPlaying,
+            Modifier.fillMaxWidth().height(s.dp(110)),
+            fontPx = 34,
+            radiusPx = 30,
+        )
+    }
+}
+
+/** The two games side by side. Each button starts that game at once. */
+@Composable
+private fun GameChoice(vm: GameViewModel, modifier: Modifier = Modifier) {
+    val s = LocalScale.current
+    Row(modifier.fillMaxWidth().height(s.dp(110)), horizontalArrangement = Arrangement.spacedBy(s.dp(16))) {
+        for ((mode, label) in listOf(Mode.Match to R.string.game_match, Mode.Memory to R.string.game_memory)) {
             ActionButton(
-                stringResource(R.string.new_game),
-                vm::onConfirmNewGame,
-                fill,
+                stringResource(label),
+                { vm.onConfirmNewGame(mode) },
+                Modifier.weight(1f).fillMaxHeight(),
                 fill = LocalAccent.current,
                 textColor = Palette.White,
                 border = 0.dp,
@@ -230,8 +293,9 @@ private fun NewGameCard(vm: GameViewModel) {
 }
 
 @Composable
-private fun WinCard(vm: GameViewModel) {
+private fun WinCard(game: Game, best: Int?, newBest: Boolean, vm: GameViewModel) {
     val s = LocalScale.current
+    val small = s.text(30, weight = 700, color = Palette.SecondaryText).copy(textAlign = TextAlign.Center)
     Column(
         Modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(s.dp(18)),
@@ -242,19 +306,16 @@ private fun WinCard(vm: GameViewModel) {
             stringResource(R.string.well_done),
             style = s.text(60, color = LocalAccent.current, lineHeight = 1.1f).copy(textAlign = TextAlign.Center),
         )
-        BasicText(
-            stringResource(R.string.finished),
-            style = s.text(30, weight = 700, color = Palette.SecondaryText).copy(textAlign = TextAlign.Center),
-        )
-        ActionButton(
-            stringResource(R.string.new_game),
-            vm::onConfirmNewGame,
-            Modifier.padding(top = s.dp(12)).size(s.dp(330), s.dp(110)),
-            fill = LocalAccent.current,
-            textColor = Palette.White,
-            border = 0.dp,
-            fontPx = 36,
-            radiusPx = 28,
-        )
+        if (game.mode == Mode.Memory) {
+            BasicText(pluralStringResource(R.plurals.finished_in_turns, game.turns, game.turns.toString()), style = small)
+            if (newBest) {
+                BasicText(stringResource(R.string.new_best), style = small.copy(color = Palette.Ink))
+            } else if (best != null) {
+                BasicText(pluralStringResource(R.plurals.best_turns, best, best.toString()), style = small)
+            }
+        } else {
+            BasicText(stringResource(R.string.finished), style = small)
+        }
+        GameChoice(vm, Modifier.padding(top = s.dp(12)))
     }
 }

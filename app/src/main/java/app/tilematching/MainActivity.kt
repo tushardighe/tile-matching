@@ -102,7 +102,7 @@ private fun Host(state: UiState, vm: GameViewModel) {
             val inside = Modifier.windowInsetsPadding(insets)
             when (state.screen) {
                 Screen.Game -> GameScreen(state, vm, inside)
-                Screen.Setup -> SetupScreen(state.setup, vm, inside.windowInsetsPadding(WindowInsets.ime))
+                Screen.Setup -> SetupScreen(state.setup, state.best, vm, inside.windowInsetsPadding(WindowInsets.ime))
             }
         }
     }

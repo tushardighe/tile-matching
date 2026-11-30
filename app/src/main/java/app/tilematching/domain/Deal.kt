@@ -18,7 +18,15 @@ enum class BoardSize(val pairs: Int, val columns: Int, val rows: Int) {
 /** Lays out a new game: every shape in play on exactly two tiles, shuffled. */
 object Deal {
 
-    fun deal(size: BoardSize, rule: Rule, random: Random = Random.Default): Game {
+    fun deal(size: BoardSize, rule: Rule, random: Random = Random.Default, mode: Mode = Mode.Match): Game {
+        if (mode == Mode.Memory) {
+            // Face down there are no ends of rows to see, so the rule does not apply. One tile starts face up.
+            val mixed = (0 until size.pairs).flatMap { listOf(it, it) }.shuffled(random)
+            return Game(
+                size.columns, size.rows, Rule.Any, mixed, cleared = List(size.places) { false },
+                selected = random.nextInt(size.places), mode = Mode.Memory,
+            )
+        }
         val shapes = when (rule) {
             Rule.Any -> (0 until size.pairs).flatMap { listOf(it, it) }.shuffled(random)
             Rule.EndsOfRows -> alongASolution(size, random)

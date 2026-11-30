@@ -18,6 +18,24 @@
     <string name="new_game_question">नया खेल शुरू करें?</string>
     <string name="new_game_warning">यह खेल मिट जाएगा।</string>
 
+    <string name="game_match">मिलान का खेल</string>
+    <string name="game_memory">याद का खेल</string>
+    <string name="message_hint_memory">यह वाली मिलती है। इसे छुएँ।</string>
+    <string name="tile_face_down">उलटी टाइल</string>
+    <plurals name="turns">
+        <item quantity="one">चाल</item>
+        <item quantity="other">चालें</item>
+    </plurals>
+    <plurals name="finished_in_turns">
+        <item quantity="one">आपने %1$s चाल में सारे जोड़े ढूँढ लिए।</item>
+        <item quantity="other">आपने %1$s चालों में सारे जोड़े ढूँढ लिए।</item>
+    </plurals>
+    <plurals name="best_turns">
+        <item quantity="one">आपका सबसे अच्छा: %1$s चाल</item>
+        <item quantity="other">आपका सबसे अच्छा: %1$s चालें</item>
+    </plurals>
+    <string name="new_best">यह आपका अब तक का सबसे अच्छा है!</string>
+
     <string name="shape_circle">गोला</string>
     <string name="shape_square">चौकोर</string>
     <string name="shape_triangle">तिकोन</string>
@@ -38,6 +56,9 @@
     <string name="setup_refresh">अभी ताज़ा करें</string>
     <string name="setup_status">स्थिति</string>
     <string name="setup_current">मौजूदा सेटिंग्स</string>
+    <string name="setup_best">याद के खेल का सबसे अच्छा</string>
+    <string name="setup_best_intro">पूरे किए गए याद के खेल में उनकी सबसे कम चालें, हर बोर्ड के लिए। संख्या लिखें, या मिटाने के लिए ख़ाना ख़ाली करें, फिर सहेजें दबाएँ। जोड़ों की संख्या से छोटी संख्या नहीं रखी जाती।</string>
+    <string name="setup_best_label">%1$s जोड़े</string>
     <string name="setup_back">खेल पर वापस</string>
 
     <string name="status_no_link">कोई शीट लिंक सहेजा नहीं गया है। खेल डिफ़ॉल्ट सेटिंग्स पर चल रहा है।</string>
