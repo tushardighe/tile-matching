@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">टाइल मिलान</string>
+
+    <string name="title">टाइल मिलान</string>
+    <string name="undo">वापस लें</string>
+    <string name="help_me">मदद करें</string>
+    <string name="new_game">नया खेल</string>
+    <string name="keep_playing">खेलते रहें</string>
+    <string name="found_of">%2$s में से %1$s</string>
+    <string name="pairs_found">जोड़े मिले</string>
+    <string name="message_pair">जोड़ा मिल गया! बहुत बढ़िया।</string>
+    <string name="message_different">ये दोनों अलग हैं। कोई और आज़माइए।</string>
+    <string name="message_hint">ये दोनों एक जैसे हैं। दोनों को छुएँ।</string>
+    <string name="message_not_free">यह अभी खुला नहीं है। कतार के सिरे वाला चुनिए।</string>
+    <string name="well_done">शाबाश!</string>
+    <string name="finished">आपने सारे जोड़े ढूँढ लिए।</string>
+    <string name="new_game_question">नया खेल शुरू करें?</string>
+    <string name="new_game_warning">यह खेल मिट जाएगा।</string>
+
+    <string name="shape_circle">गोला</string>
+    <string name="shape_square">चौकोर</string>
+    <string name="shape_triangle">तिकोन</string>
+    <string name="shape_star">तारा</string>
+    <string name="shape_heart">दिल</string>
+    <string name="shape_plus">जोड़ का निशान</string>
+    <string name="shape_moon">चाँद</string>
+    <string name="shape_ring">छल्ला</string>
+    <string name="shape_house">घर</string>
+    <string name="shape_arrow">तीर</string>
+    <string name="shape_two_bars">दो पट्टियाँ</string>
+    <string name="shape_cross">गुणा का निशान</string>
+
+    <string name="setup_title">सेटअप</string>
+    <string name="setup_intro">विकल्प एक Google Sheet में बदले जाते हैं, Tiles नाम के टैब में, दो कॉलम के साथ: setting और value। शीट को \"लिंक वाला कोई भी देख सकता है\" पर साझा करें, फिर उसका लिंक यहाँ चिपकाएँ।</string>
+    <string name="setup_link_label">सेटिंग्स शीट का लिंक</string>
+    <string name="setup_save">सहेजें</string>
+    <string name="setup_refresh">अभी ताज़ा करें</string>
+    <string name="setup_status">स्थिति</string>
+    <string name="setup_current">मौजूदा सेटिंग्स</string>
+    <string name="setup_back">खेल पर वापस</string>
+
+    <string name="status_no_link">कोई शीट लिंक सहेजा नहीं गया है। खेल डिफ़ॉल्ट सेटिंग्स पर चल रहा है।</string>
+    <string name="status_fetching">शीट पढ़ी जा रही है…</string>
+    <string name="status_never">शीट अभी तक पढ़ी नहीं गई है।</string>
+    <string name="status_last_read">शीट पिछली बार पढ़ी गई: %1$s</string>
+    <string name="status_using_last">खेल अब भी उसी समय की सेटिंग्स पर चल रहा है।</string>
+    <string name="error_bad_link">यह Google Sheets का लिंक नहीं है। शीट के Share बटन से लिंक कॉपी करें।</string>
+    <string name="error_unreachable">शीट तक पहुँचा नहीं जा सका। वाई-फ़ाई जाँचें और फिर कोशिश करें।</string>
+    <string name="error_not_shared">इस लिंक से शीट नहीं खुली। लिंक जाँचें, और यह भी कि शीट \"लिंक वाला कोई भी देख सकता है\" पर साझा है।</string>
+    <string name="error_no_tab">शीट खुल गई, पर कोई सेटिंग नहीं मिली। उसमें Tiles नाम का टैब चाहिए, जिसके पहले कॉलम में सेटिंग के नाम हों।</string>
+
+    <string name="source_sheet">शीट से</string>
+    <string name="source_default">डिफ़ॉल्ट</string>
+    <string name="source_rejected">डिफ़ॉल्ट। शीट में \"%1$s\" लिखा है, जो मान्य नहीं है। इनमें से एक लिखें: %2$s।</string>
+    <string name="source_blank">डिफ़ॉल्ट। शीट का मान ख़ाली पढ़ा गया। अगर वह संख्या है, तो value कॉलम को सादा टेक्स्ट बनाएँ (Format, Number, Plain text)। इनमें से एक लिखें: %1$s।</string>
+</resources>

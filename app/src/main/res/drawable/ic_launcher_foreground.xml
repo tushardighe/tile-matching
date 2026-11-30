@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Two matching tiles, each with the game's star, inside the adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Solid shadows, then the tile frames -->
+    <path
+        android:fillColor="#3D1029"
+        android:pathData="M28,34h19a5,5 0,0 1,5 5v30a5,5 0,0 1,-5 5h-19a5,5 0,0 1,-5 -5v-30a5,5 0,0 1,5 -5z M61,34h19a5,5 0,0 1,5 5v30a5,5 0,0 1,-5 5h-19a5,5 0,0 1,-5 -5v-30a5,5 0,0 1,5 -5z" />
+    <path
+        android:fillColor="#3D1029"
+        android:pathData="M28,31h19a5,5 0,0 1,5 5v30a5,5 0,0 1,-5 5h-19a5,5 0,0 1,-5 -5v-30a5,5 0,0 1,5 -5z M61,31h19a5,5 0,0 1,5 5v30a5,5 0,0 1,-5 5h-19a5,5 0,0 1,-5 -5v-30a5,5 0,0 1,5 -5z" />
+    <!-- Tile faces -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M28,33h19a3,3 0,0 1,3 3v30a3,3 0,0 1,-3 3h-19a3,3 0,0 1,-3 -3v-30a3,3 0,0 1,3 -3z M61,33h19a3,3 0,0 1,3 3v30a3,3 0,0 1,-3 3h-19a3,3 0,0 1,-3 -3v-30a3,3 0,0 1,3 -3z" />
+    <!-- The same star on both -->
+    <group
+        android:scaleX="0.85"
+        android:scaleY="0.85"
+        android:translateX="27.3"
+        android:translateY="40.8">
+        <path
+            android:fillColor="#3D1029"
+            android:pathData="M12,2l3,7h7l-5.5,4.5 2,7.5 -6.5,-4.5L5.5,21l2,-7.5L2,9h7z" />
+    </group>
+    <group
+        android:scaleX="0.85"
+        android:scaleY="0.85"
+        android:translateX="60.3"
+        android:translateY="40.8">
+        <path
+            android:fillColor="#3D1029"
+            android:pathData="M12,2l3,7h7l-5.5,4.5 2,7.5 -6.5,-4.5L5.5,21l2,-7.5L2,9h7z" />
+    </group>
+</vector>

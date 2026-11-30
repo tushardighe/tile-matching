@@ -1,0 +1,58 @@
+# Tile Matching
+
+A matching game for an 88-year-old with low vision. Twenty-four tiles lie face up, each with a bold dark shape. She taps two that are the same and they clear. There is no memory element, no timer and no way to lose.
+
+Android tablet app in Kotlin and Jetpack Compose, single activity, `minSdk 30`, package `app.tilematching`. The full requirements are in [docs/tile-matching-prd.md](docs/tile-matching-prd.md).
+
+## Build and install
+
+```
+./gradlew testDebugUnitTest assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+The build uses the JDK named in `gradle.properties` and the SDK named in `local.properties`.
+
+## Settings sheet
+
+Options are changed in a Google Sheet, not in the app. Hold the flower for 2 seconds to open Setup, paste the sheet's link and tap Save.
+
+- The tab must be named `Tiles`. The spreadsheet file can have any name.
+- Share the spreadsheet as "Anyone with the link can view".
+- Format the value column as plain text (Format, Number, Plain text), or Google can send the `pairs` number as an empty cell.
+
+| setting | value | allowed values | takes effect |
+|---|---|---|---|
+| pairs | 12 | `12`, `8`, `6` | next new game |
+| rule | any | `any`, `ends_of_rows` | next new game |
+| help_button | yes | `yes`, `no` | immediately |
+| colour | rose | `rose`, `plum`, `lavender` | immediately |
+| sounds | yes | `yes`, `no` | immediately |
+
+The first row of the tab is the header `setting`, `value`. A row that is left out uses its default, which is the value shown above.
+
+## Screenshots
+
+Taken on an emulator set to the tablet's resolution (3000 x 2120, Android 15). The files are in [docs/screenshots](docs/screenshots).
+
+| | Landscape | Portrait |
+|---|---|---|
+| New game | <img src="docs/screenshots/01-new-game-landscape.png" width="420"> | <img src="docs/screenshots/01-new-game-portrait.png" width="260"> |
+| A pair found | <img src="docs/screenshots/02-pair-found-landscape.png" width="420"> | <img src="docs/screenshots/02-pair-found-portrait.png" width="260"> |
+| Two different tiles: the second stays selected | <img src="docs/screenshots/03-selected-then-different-landscape.png" width="420"> | <img src="docs/screenshots/03-selected-then-different-portrait.png" width="260"> |
+| Help me | <img src="docs/screenshots/04-help-me-landscape.png" width="420"> | <img src="docs/screenshots/04-help-me-portrait.png" width="260"> |
+| New game asks first | <img src="docs/screenshots/05-new-game-card-landscape.png" width="420"> | <img src="docs/screenshots/05-new-game-card-portrait.png" width="260"> |
+| Every pair found | <img src="docs/screenshots/06-well-done-landscape.png" width="420"> | <img src="docs/screenshots/06-well-done-portrait.png" width="260"> |
+| `rule` = `ends_of_rows`, after tapping a blocked tile | <img src="docs/screenshots/07-ends-of-rows-blocked-landscape.png" width="420"> | <img src="docs/screenshots/07-ends-of-rows-blocked-portrait.png" width="260"> |
+| `pairs` = `8` | <img src="docs/screenshots/08-8-pairs-landscape.png" width="420"> | <img src="docs/screenshots/08-8-pairs-portrait.png" width="260"> |
+| `pairs` = `6` | <img src="docs/screenshots/09-6-pairs-landscape.png" width="420"> | <img src="docs/screenshots/09-6-pairs-portrait.png" width="260"> |
+| Hindi | <img src="docs/screenshots/10-hindi-landscape.png" width="420"> | <img src="docs/screenshots/10-hindi-portrait.png" width="260"> |
+| Setup | <img src="docs/screenshots/12-setup-landscape.png" width="420"> | <img src="docs/screenshots/12-setup-portrait.png" width="260"> |
+
+The ring that fills around the flower while it is held:
+
+<img src="docs/screenshots/11-flower-hold-ring-portrait.png" width="260">
+
+## Licences
+
+Nunito is bundled under the SIL Open Font License; see [docs/Nunito-OFL.txt](docs/Nunito-OFL.txt).
